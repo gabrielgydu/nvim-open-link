@@ -6,24 +6,34 @@ export type Refs = {
   pattern: RegExp
   /** Matches a string that is one reference and nothing else. */
   whole: RegExp
-  /** The issue's URL for a reference. */
+  /** The URL a reference opens. */
   url: (id: string) => string
+}
+
+/** A URL template the refs take: http(s), with %s where the reference goes. */
+export function isTemplate(url: string): boolean {
+  return /^https?:\/\//.test(url) && url.includes('%s')
 }
 
 /**
  * The refs the options describe, or undefined when they describe none: no
- * keys, or a URL that is not http(s) or has no %s.
+ * keys, or an issue URL that is not a template. With a project URL template,
+ * Linear's project IDs (P-ENG-12) for the same keys are references too.
  */
-export function parseRefs(keys: string, url: string): Refs | undefined {
+export function parseRefs(keys: string, url: string, projectUrl = ''): Refs | undefined {
   const list = keys.split(/[\s,]+/).filter(k => /^[A-Za-z][A-Za-z0-9]*$/.test(k))
-  if (list.length === 0 || !/^https?:\/\//.test(url) || !url.includes('%s')) {
+  if (list.length === 0 || !isTemplate(url)) {
     return undefined
   }
-  const ref = `(?:${list.join('|')})-\\d+`
+  const fill = (template: string, id: string) => template.split('%s').join(id)
+  const key = `(?:${list.join('|')})-\\d+`
+  const projects = isTemplate(projectUrl)
+  const project = new RegExp(`^P-${key}$`)
+  const ref = projects ? `(?:P-)?${key}` : key
   return {
     pattern: new RegExp(`(?<![\\w-])${ref}(?!\\w)`, 'g'),
     whole: new RegExp(`^${ref}$`),
-    url: id => url.split('%s').join(id),
+    url: id => (projects && project.test(id) ? fill(projectUrl, id) : fill(url, id)),
   }
 }
 

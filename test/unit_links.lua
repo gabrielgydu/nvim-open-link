@@ -53,6 +53,7 @@ ol.setup({
   refs = {
     { keys = { 'ENG', 'OPS' }, url = 'https://linear.app/acme/issue/%s' },
     { keys = { 'JIRA' }, url = function(id) return 'https://jira.example/browse/' .. id:lower() end },
+    { keys = { 'P-ENG' }, url = 'https://linear.app/acme/search?q=%s' },
   },
 })
 local issue = function(id) return 'https://linear.app/acme/issue/' .. id end
@@ -78,6 +79,9 @@ eq('ref as markdown link text opens the target', at('[ENG-1](https://x.org/a)', 
 local refs2 = 'ENG-1 then ENG-2'
 eq('two refs, cursor on second', at(refs2, 12), issue('ENG-2'))
 eq('two refs, cursor between: next one', at(refs2, 7), issue('ENG-2'))
+eq('key with a hyphen (Linear project)', at('(P-ENG-44, "Shared Test Environment")', 0), 'https://linear.app/acme/search?q=P-ENG-44')
+eq('project id is not also its issue', #ol.links('P-ENG-44'), 1)
+eq('another prefix is not a project', at('XP-ENG-44 Q-ENG-44', 0), nil)
 eq('ref and url, cursor on the ref', at('ENG-3 https://x.org/a', 1), issue('ENG-3'))
 
 out:write(failures == 0 and 'ALL PASS\n' or (failures .. ' FAILED\n'))

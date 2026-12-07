@@ -91,6 +91,14 @@ A reference is `KEY-<digits>` as a whole word: `ENG-12` in `(ENG-12, …)`, `**E
 
 Inside a URL or a markdown link, the link wins.
 
+Keys may hold a hyphen.
+
+Linear's project IDs (`P-ENG-12`) have no URL of their own, so open them in Linear's search, where the project is the only result:
+
+```lua
+{ keys = { 'P-ENG' }, url = 'https://linear.app/your-workspace/search?q=%s' },
+```
+
 The browser runs detached, so closing Neovim does not close it.
 
 `:checkhealth openlink` checks that the browser command exists.
@@ -111,7 +119,7 @@ Only the drawing changes: the stored reply, `/copy` and the model's context keep
 
 Code spans that hold just a reference become links too; fenced code, other code spans, markdown links and URLs are left alone.
 
-Load it from this folder for every session in `~/.claude/settings.json`, with its two options:
+Load it from this folder for every session in `~/.claude/settings.json`, with its options; `projectUrl` is optional and links Linear's project IDs (`P-ENG-12`) for the same keys:
 
 ```json
 {
@@ -122,14 +130,15 @@ Load it from this folder for every session in `~/.claude/settings.json`, with it
     "issue-links": {
       "options": {
         "keys": "ENG, OPS",
-        "url": "https://linear.app/your-workspace/issue/%s"
+        "url": "https://linear.app/your-workspace/issue/%s",
+        "projectUrl": "https://linear.app/your-workspace/search?q=%s"
       }
     }
   }
 }
 ```
 
-`/config` lists both options too.
+`/config` lists the options too.
 
 Claude Code loads no hooks module in a workspace you have not trusted, so references stay plain text there.
 

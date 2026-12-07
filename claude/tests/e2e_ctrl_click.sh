@@ -23,15 +23,15 @@ cat > "$DIR/settings.json" <<'JSON'
 {
   "tui": "fullscreen",
   "pluginConfigs": {
-    "issue-links": { "options": { "keys": "ENG, OPS", "url": "https://linear.app/acme/issue/%s" } }
+    "issue-links": { "options": { "keys": "ENG, OPS", "url": "https://linear.app/acme/issue/%s", "projectUrl": "https://linear.app/acme/search?q=%s" } }
   }
 }
 JSON
 
 tmux -L "$SOCK" -f /dev/null new-session -d -s t -x 160 -y 40 -c "${E2E_CWD:-$HOME}" \
-  "env BROWSER='$DIR/fake-browser' PATH='$DIR/bin:$PATH' claude --plugin-dir '$MOD' --settings '$DIR/settings.json' --model haiku 'Reply with exactly this line and nothing else, no code formatting: Save button (ENG-103) and OPS-3 are done.'"
+  "env BROWSER='$DIR/fake-browser' PATH='$DIR/bin:$PATH' claude --plugin-dir '$MOD' --settings '$DIR/settings.json' --model haiku 'Reply with exactly this line and nothing else, no code formatting: Save button (ENG-103) and OPS-3 are done, see P-ENG-44.'"
 
-row="" col=""
+row="" col="" pcol=""
 for _ in $(seq 120); do
   screen="$(tmux -L "$SOCK" capture-pane -p -t t)"
   # the reply's line, not the prompt's: the prompt also holds ENG-103
@@ -39,10 +39,10 @@ for _ in $(seq 120); do
 import sys, unicodedata
 w = lambda s: sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in s)
 for n, line in enumerate(sys.stdin.read().split("\n"), 1):
-    if "ENG-103" in line and "are done." in line and "Reply with" not in line:
-        print(n, w(line[:line.index("ENG-103")]) + 3)
+    if "ENG-103" in line and "P-ENG-44" in line and "Reply with" not in line:
+        print(n, w(line[:line.index("ENG-103")]) + 3, w(line[:line.index("P-ENG-44")]) + 3)
 ')"
-  [ -n "$hit" ] && { read -r row col <<<"$(printf '%s\n' "$hit" | tail -n1)"; break; }
+  [ -n "$hit" ] && { read -r row col pcol <<<"$(printf '%s\n' "$hit" | tail -n1)"; break; }
   sleep 0.5
 done
 if [ -z "$row" ]; then
@@ -71,6 +71,8 @@ click() { # button col row
 
 click 16 "$col" "$row"
 check 'ctrl+click on a reference in a reply opens the issue' 'https://linear.app/acme/issue/ENG-103'
+click 16 "$pcol" "$row"
+check 'ctrl+click on a project ID opens the project search' 'https://linear.app/acme/search?q=P-ENG-44'
 click 0 "$col" "$row"
 sleep 1
 check 'a plain click opens nothing' ''

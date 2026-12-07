@@ -38,11 +38,38 @@ test('linkify: fenced code is left alone, prose around it is linked', () => {
   expect(linkify(md, refs)).toBe(want)
 })
 
+const PROJECTS = { ...OPTIONS, projectUrl: 'https://linear.app/acme/search?q=%s' }
+const withProjects = parseRefs(PROJECTS.keys, PROJECTS.url, PROJECTS.projectUrl)!
+const project = (id: string) => `[${id}](https://linear.app/acme/search?q=${id})`
+
+const projectCases: [string, string, string][] = [
+  ['a project ID with a quoted name', '(P-ENG-44, "Shared Test Environment")', `(${project('P-ENG-44')}, "Shared Test Environment")`],
+  ['a project ID beside an issue', 'P-OPS-2 and ENG-2', `${project('P-OPS-2')} and ${link('ENG-2')}`],
+  ['a code span holding a project ID', '`P-ENG-44`', `[\`P-ENG-44\`](https://linear.app/acme/search?q=P-ENG-44)`],
+  ['another prefix is not a project', 'Q-ENG-44 XP-ENG-44', 'Q-ENG-44 XP-ENG-44'],
+]
+
+for (const [name, input, want] of projectCases) {
+  test(`linkify with projects: ${name}`, () => {
+    expect(linkify(input, withProjects)).toBe(want)
+  })
+}
+
+test('linkify without a project URL: a project ID stays text, not its issue', () => {
+  expect(linkify('(P-ENG-44, "Shared Test Environment")', refs)).toBe('(P-ENG-44, "Shared Test Environment")')
+})
+
+test('linkify: a key that is P is still an issue key', () => {
+  const p = parseRefs('P, ENG', OPTIONS.url, PROJECTS.projectUrl)!
+  expect(linkify('P-12 and P-P-12', p)).toBe(`${link('P-12')} and ${project('P-P-12')}`)
+})
+
 test('parseRefs: no keys, or a URL with no %s or not http, describes nothing', () => {
   expect(parseRefs('', OPTIONS.url)).toBeUndefined()
   expect(parseRefs('ENG', 'https://linear.app/acme/issue/')).toBeUndefined()
   expect(parseRefs('ENG', 'javascript:alert(%s)')).toBeUndefined()
   expect(parseRefs('ENG', OPTIONS.url)).toBeDefined()
+  expect(parseRefs('ENG', OPTIONS.url, 'https://linear.app/acme/search')).toBeDefined()
 })
 
 const MESSAGE = {
@@ -74,4 +101,8 @@ test('a reply without one is drawn as it is', { options: OPTIONS }, async ($, on
 
 test('with no options set, nothing is rewritten', async ($, on) => {
   expect(await drawnText($, on, 'ENG-1')).toBe('ENG-1')
+})
+
+test('a reply with a project ID is drawn with the project link', { options: PROJECTS }, async ($, on) => {
+  expect(await drawnText($, on, '(P-ENG-44, "Test env")')).toBe(`(${project('P-ENG-44')}, "Test env")`)
 })
