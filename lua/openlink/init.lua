@@ -13,6 +13,10 @@ local defaults = {
   },
   -- echo the URL being opened
   notify = true,
+  -- issue references such as ENG-123, each opened as its url with %s replaced
+  -- by the reference (url may also be a function of it):
+  --   { { keys = { 'ENG', 'OPS' }, url = 'https://linear.app/acme/issue/%s' } }
+  refs = {},
 }
 
 M.config = vim.deepcopy(defaults)
@@ -45,6 +49,17 @@ local function trim(url)
     end
   end
   return url
+end
+
+-- The URL a reference opens: ref.url with %s replaced by the reference, or
+-- ref.url(id) when it is a function.
+local function ref_url(ref, id)
+  if type(ref.url) == 'function' then
+    return ref.url(id)
+  end
+  return (ref.url:gsub('%%s', function()
+    return id
+  end))
 end
 
 local function overlaps(spans, s, e)
@@ -99,6 +114,25 @@ function M.links(line)
         spans[#spans + 1] = { s = s, e = ue, url = url }
       end
       init = e + 1
+    end
+  end
+
+  -- issue references: KEY-123 as a whole word, so FOO-KEY-1 and KEY-1a are
+  -- not one; inside a URL or a markdown link the link wins
+  for _, ref in ipairs(M.config.refs or {}) do
+    for _, key in ipairs(ref.keys or {}) do
+      init = 1
+      local pat = '%f[%w_%-]' .. vim.pesc(key) .. '%-%d+%f[^%w_]'
+      while true do
+        local s, e = line:find(pat, init)
+        if not s then
+          break
+        end
+        if not overlaps(spans, s, e) then
+          spans[#spans + 1] = { s = s, e = e, url = ref_url(ref, line:sub(s, e)) }
+        end
+        init = e + 1
+      end
     end
   end
 
@@ -191,11 +225,13 @@ function M.setup(opts)
 
   vim.api.nvim_create_user_command('OpenLink', function(a)
     if a.args ~= '' then
-      M.open(a.args)
+      -- an argument that is exactly a reference (or a link) opens its URL
+      local l = M.links(a.args)[1]
+      M.open((l and l.s == 1 and l.e == #a.args) and l.url or a.args)
     else
       M.open_under_cursor()
     end
-  end, { nargs = '?', desc = 'Open the given URL, or the link under the cursor, in the browser' })
+  end, { nargs = '?', desc = 'Open the given URL or reference, or the link under the cursor, in the browser' })
 end
 
 return M

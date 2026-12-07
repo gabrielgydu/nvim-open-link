@@ -1,0 +1,19 @@
+{
+  "name": "issue-links",
+  "version": "0.1.0",
+  "description": "Turns issue references such as ENG-123 in Claude's replies into links to your tracker, opened with Ctrl+click.",
+  "userConfig": {
+    "keys": {
+      "type": "string",
+      "title": "Issue keys",
+      "description": "Team or project keys whose references become links, separated by commas or spaces, such as: ENG, OPS",
+      "default": ""
+    },
+    "url": {
+      "type": "string",
+      "title": "Issue URL",
+      "description": "The URL of one issue, with %s where the reference goes, such as: https://linear.app/your-workspace/issue/%s",
+      "default": ""
+    }
+  }
+}

@@ -15,7 +15,11 @@ local fake = dir .. '/fake-browser'
 vim.fn.writefile({ '#!/bin/sh', 'printf "%s\\n" "$*" >> "' .. log .. '"' }, fake)
 vim.fn.setfperm(fake, 'rwx------')
 
-require('openlink').setup({ browser = { fake }, notify = false })
+require('openlink').setup({
+  browser = { fake },
+  notify = false,
+  refs = { { keys = { 'ENG' }, url = 'https://linear.app/acme/issue/%s' } },
+})
 
 local function opened()
   vim.wait(2000, function() return vim.fn.filereadable(log) == 1 end, 10)
@@ -28,7 +32,12 @@ local task = '- [ ] **Read the spec, once:** `docs/api/spec_v2.md` → http://wi
 local want = 'http://wiki.local/#/p/Team/docs/api/spec_v2.md'
 vim.o.mouse = 'a'
 vim.o.wrap = false
-vim.api.nvim_buf_set_lines(0, 0, -1, false, { task, 'plain text', 'x [docs](https://neovim.io/doc/) y' })
+vim.api.nvim_buf_set_lines(0, 0, -1, false, {
+  task,
+  'plain text',
+  'x [docs](https://neovim.io/doc/) y',
+  '- Save button (ENG-103): she gives the Save button a second path',
+})
 
 vim.api.nvim_win_set_cursor(0, { 1, 0 })
 vim.api.nvim_feedkeys('gx', 'x', false)
@@ -47,8 +56,18 @@ vim.api.nvim_win_set_cursor(0, { 2, 0 })
 vim.api.nvim_feedkeys('gx', 'x', false)
 eq('gx on a line without a link opens nothing', opened(), nil)
 
+vim.api.nvim_win_set_cursor(0, { 4, 0 })
+vim.api.nvim_feedkeys('gx', 'x', false)
+eq('gx on a line with a reference opens the issue', opened(), 'https://linear.app/acme/issue/ENG-103')
+
 vim.cmd('OpenLink https://example.org/cmd')
 eq(':OpenLink <url>', opened(), 'https://example.org/cmd')
+
+vim.cmd('OpenLink ENG-42')
+eq(':OpenLink <reference>', opened(), 'https://linear.app/acme/issue/ENG-42')
+
+vim.cmd('OpenLink not-a-ref')
+eq(':OpenLink <other text> opens it as given', opened(), 'not-a-ref')
 
 vim.fn.delete(dir, 'rf')
 out:write(failures == 0 and 'ALL PASS\n' or (failures .. ' FAILED\n'))

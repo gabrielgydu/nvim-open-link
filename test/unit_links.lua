@@ -47,6 +47,39 @@ eq('two links, cursor between: next one', at(two, 18), 'https://b.org')
 eq('two links, cursor before both: first', at(two, 0), 'https://a.org')
 eq('cursor after the last link: last one', at('https://a.org and text', 20), 'https://a.org')
 
+eq('no refs configured: KEY-1 is plain text', at('ENG-1', 0), nil)
+
+ol.setup({
+  refs = {
+    { keys = { 'ENG', 'OPS' }, url = 'https://linear.app/acme/issue/%s' },
+    { keys = { 'JIRA' }, url = function(id) return 'https://jira.example/browse/' .. id:lower() end },
+  },
+})
+local issue = function(id) return 'https://linear.app/acme/issue/' .. id end
+
+eq('ref alone', at('ENG-100', 0), issue('ENG-100'))
+local note = '- Login form (ENG-101): she adds a password field, "on /login only".'
+eq('ref in a note line, cursor at col 0', at(note, 0), issue('ENG-101'))
+eq('ref in a note line, cursor after it', at(note, 40), issue('ENG-101'))
+eq('ref in parens with a name after it', at('Shared route (ENG-102, Sam\'s): a route', 22), issue('ENG-102'))
+eq('second key of a ref', at('see OPS-12.', 0), issue('OPS-12'))
+eq('bold ref', at('**ENG-7**', 3), issue('ENG-7'))
+eq('backticked ref', at('`ENG-7`', 1), issue('ENG-7'))
+eq('ref in a branch name', at('git switch feature/ENG-12-fix-pay', 0), issue('ENG-12'))
+eq('url form of a ref', at('JIRA-9', 0), 'https://jira.example/browse/jira-9')
+eq('prefixed key is not a ref', at('FOO-ENG-12', 0), nil)
+eq('ref followed by a letter is not a ref', at('ENG-12a', 0), nil)
+eq('key without a number is not a ref', at('ENG- and ENG', 0), nil)
+eq('lowercase key is not a ref', at('eng-12', 0), nil)
+eq('key glued to a word is not a ref', at('XENG-12', 0), nil)
+eq('unconfigured key is not a ref', at('UTF-8 and SHA-256', 0), nil)
+eq('ref inside a url opens the url', at('https://linear.app/acme/issue/ENG-1/slug', 30), 'https://linear.app/acme/issue/ENG-1/slug')
+eq('ref as markdown link text opens the target', at('[ENG-1](https://x.org/a)', 1), 'https://x.org/a')
+local refs2 = 'ENG-1 then ENG-2'
+eq('two refs, cursor on second', at(refs2, 12), issue('ENG-2'))
+eq('two refs, cursor between: next one', at(refs2, 7), issue('ENG-2'))
+eq('ref and url, cursor on the ref', at('ENG-3 https://x.org/a', 1), issue('ENG-3'))
+
 out:write(failures == 0 and 'ALL PASS\n' or (failures .. ' FAILED\n'))
 out:close()
 os.exit(failures == 0 and 0 or 1)

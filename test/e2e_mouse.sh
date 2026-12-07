@@ -14,12 +14,17 @@ cat > "$DIR/t.md" <<'MD'
 - [ ] **Read the spec, once:** `docs/api/spec_v2.md` → http://wiki.local/#/p/Team/docs/api/spec_v2.md
 plain text
 x [docs](https://neovim.io/doc/) y
+- Settings page (ENG-104): she adds a settings page
 MD
 cat > "$DIR/init.lua" <<LUA
 vim.opt.rtp:prepend('$ROOT')
 vim.o.mouse = 'a'
 vim.o.wrap = false
-require('openlink').setup({ browser = { '$DIR/fake-browser' }, notify = false })
+require('openlink').setup({
+  browser = { '$DIR/fake-browser' },
+  notify = false,
+  refs = { { keys = { 'ENG' }, url = 'https://linear.app/acme/issue/%s' } },
+})
 LUA
 
 FAIL=0
@@ -44,6 +49,10 @@ click 3 1
 check 'ctrl+click at the start of the task line opens its url' 'http://wiki.local/#/p/Team/docs/api/spec_v2.md'
 click 3 2
 check 'ctrl+click on a line without a link opens nothing' ''
+click 20 4
+check 'ctrl+click on a reference opens the issue' 'https://linear.app/acme/issue/ENG-104'
+click 40 4
+check 'ctrl+click after a reference on its line opens the issue' 'https://linear.app/acme/issue/ENG-104'
 
 # a quick second Ctrl+click is a double-click (<C-2-LeftMouse>): it must not
 # fall through to the built-in tag jump (E433/E426), and opens the link once
